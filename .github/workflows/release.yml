@@ -1,0 +1,38 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write   # create the release and upload the exe
+
+jobs:
+  windows-exe:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -r requirements.txt pyinstaller
+      - name: Tag must match appinfo.VERSION
+        run: python -c "import appinfo, sys; sys.exit(0 if 'v' + appinfo.VERSION == '${{ github.ref_name }}' else 'tag ${{ github.ref_name }} != v' + appinfo.VERSION)"
+      - name: Tests
+        env:
+          SDL_VIDEODRIVER: dummy
+          SDL_AUDIODRIVER: dummy
+        run: python -m unittest discover tests
+      - name: Exe icon
+        env:
+          SDL_VIDEODRIVER: dummy
+        run: python tools/make_icon.py --out build/icon.ico
+      - run: pyinstaller --noconfirm --onefile --windowed --name PyPoker007 --icon build/icon.ico main.py
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "${{ github.ref_name }}" dist/PyPoker007.exe --title "PyPoker 007 ${{ github.ref_name }}" --generate-notes

@@ -1,0 +1,17 @@
+__pycache__/
+*.py[cod]
+qa/
+history/
+config.json
+stats.json
+music/
+.zcode/
+.venv/
+venv/
+build/
+dist/
+*.egg-info/
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
